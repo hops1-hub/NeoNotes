@@ -1,0 +1,390 @@
+name: Build NeoNotes APK
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.5'
+
+      - name: Generate Native App Code
+        run: |
+          mkdir -p app/src/main/java/com/example/neonotes
+          mkdir -p app/src/main/res/layout
+          mkdir -p app/src/main/res/values
+
+          cat << 'EOF' > settings.gradle.kts
+          pluginManagement {
+              repositories { google(); mavenCentral(); gradlePluginPortal() }
+          }
+          dependencyResolutionManagement {
+              repositories { google(); mavenCentral() }
+          }
+          rootProject.name = "NeoNotes"
+          include(":app")
+          EOF
+
+          cat << 'EOF' > build.gradle.kts
+          plugins {
+              id("com.android.application") version "8.2.2" apply false
+              id("org.jetbrains.kotlin.android") version "1.9.22" apply false
+          }
+          EOF
+
+          echo "android.useAndroidX=true" > gradle.properties
+
+          cat << 'EOF' > app/build.gradle.kts
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+          }
+          android {
+              namespace = "com.example.neonotes"
+              compileSdk = 34
+              defaultConfig {
+                  applicationId = "com.example.neonotes"
+                  minSdk = 24
+                  targetSdk = 34
+                  versionCode = 1
+                  versionName = "1.0"
+              }
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions { jvmTarget = "17" }
+          }
+          dependencies {
+              implementation("androidx.appcompat:appcompat:1.6.1")
+              implementation("androidx.cardview:cardview:1.0.0")
+              implementation("com.google.android.material:material:1.11.0")
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+              <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+              <uses-permission android:name="android.permission.VIBRATE" />
+              
+              <application
+                  android:allowBackup="true"
+                  android:label="Neo Notes"
+                  android:icon="@android:drawable/ic_menu_edit"
+                  android:theme="@style/Theme.Material3.Dark.NoActionBar">
+                  
+                  <activity android:name=".MainActivity" android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+                  
+                  <receiver android:name=".ReminderReceiver" android:exported="false" />
+              </application>
+          </manifest>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/layout/activity_main.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:orientation="vertical"
+              android:background="#121212"
+              android:padding="16dp">
+
+              <TextView
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:text="Neo Notes"
+                  android:textColor="#FFFFFF"
+                  android:textSize="28sp"
+                  android:fontFamily="sans-serif-medium"
+                  android:layout_marginBottom="16dp"/>
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:orientation="horizontal"
+                  android:layout_marginBottom="16dp">
+                  
+                  <EditText
+                      android:id="@+id/editText"
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:hint="Что нового?"
+                      android:textColorHint="#888888"
+                      android:textColor="#FFFFFF"
+                      android:fontFamily="sans-serif-light"
+                      android:backgroundTint="#BB86FC"
+                      android:inputType="textMultiLine" />
+                  
+                  <Button
+                      android:id="@+id/saveButton"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="Добавить"
+                      android:backgroundTint="#BB86FC"
+                      android:textColor="#000000"/>
+              </LinearLayout>
+
+              <ScrollView
+                  android:layout_width="match_parent"
+                  android:layout_height="match_parent">
+                  <LinearLayout
+                      android:id="@+id/notesContainer"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:orientation="vertical" />
+              </ScrollView>
+          </LinearLayout>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/layout/item_note.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
+              xmlns:app="http://schemas.android.com/apk/res-auto"
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:layout_marginBottom="12dp"
+              app:cardCornerRadius="16dp"
+              app:cardElevation="4dp"
+              app:cardBackgroundColor="#1E1E1E">
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:orientation="vertical"
+                  android:padding="16dp">
+
+                  <TextView
+                      android:id="@+id/noteText"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:textColor="#E0E0E0"
+                      android:textSize="18sp"
+                      android:fontFamily="sans-serif-light"
+                      android:lineSpacingExtra="4dp"/>
+
+                  <TextView
+                      android:id="@+id/noteDate"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:textColor="#777777"
+                      android:textSize="12sp"
+                      android:layout_marginTop="8dp"/>
+
+                  <LinearLayout
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:orientation="horizontal"
+                      android:layout_marginTop="12dp"
+                      android:gravity="end">
+
+                      <Button
+                          android:id="@+id/remindBtn"
+                          style="?attr/materialButtonOutlinedStyle"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:text="Напомнить"
+                          android:textSize="12sp"
+                          android:layout_marginEnd="8dp"
+                          android:textColor="#BB86FC"/>
+
+                      <Button
+                          android:id="@+id/deleteBtn"
+                          style="?attr/materialButtonOutlinedStyle"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:text="Удалить"
+                          android:textSize="12sp"
+                          android:textColor="#FF5252"/>
+                  </LinearLayout>
+              </LinearLayout>
+          </androidx.cardview.widget.CardView>
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/example/neonotes/MainActivity.kt
+          package com.example.neonotes
+          import android.app.*
+          import android.content.*
+          import android.os.*
+          import android.view.HapticFeedbackConstants
+          import android.view.LayoutInflater
+          import android.view.View
+          import android.widget.*
+          import androidx.appcompat.app.AppCompatActivity
+          import androidx.cardview.widget.CardView
+          import org.json.JSONArray
+          import org.json.JSONObject
+          import java.text.SimpleDateFormat
+          import java.util.*
+
+          class MainActivity : AppCompatActivity() {
+              private lateinit var notesContainer: LinearLayout
+              private lateinit var editText: EditText
+              private val notesList = mutableListOf<JSONObject>()
+              private val pastelColors = intArrayOf(0xFF2E2E2E.toInt(), 0xFF2E2A2A.toInt(), 0xFF2A2E2A.toInt(), 0xFF2A2A2E.toInt())
+
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  setContentView(R.layout.activity_main)
+                  notesContainer = findViewById(R.id.notesContainer)
+                  editText = findViewById(R.id.editText)
+                  findViewById<Button>(R.id.saveButton).setOnClickListener {
+                      val text = editText.text.toString().trim()
+                      if (text.isNotEmpty()) {
+                          addNote(text)
+                          editText.text.clear()
+                          it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                      }
+                  }
+                  loadNotes()
+                  createNotificationChannel()
+                  if (Build.VERSION.SDK_INT >= 33) {
+                      requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 101)
+                  }
+              }
+
+              private fun addNote(text: String) {
+                  val note = JSONObject()
+                  note.put("text", text)
+                  note.put("date", SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.getDefault()).format(Date()))
+                  notesList.add(note)
+                  saveNotes()
+                  renderNote(note)
+              }
+
+              private fun renderNote(note: JSONObject) {
+                  val view = LayoutInflater.from(this).inflate(R.layout.item_note, notesContainer, false)
+                  val card = view.findViewById<CardView>(R.id.noteCard)
+                  card.setCardBackgroundColor(pastelColors.random())
+                  
+                  val textView = view.findViewById<TextView>(R.id.noteText)
+                  val dateView = view.findViewById<TextView>(R.id.noteDate)
+                  textView.text = note.getString("text")
+                  dateView.text = note.optString("date", "")
+                  
+                  textView.setOnLongClickListener {
+                      val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+                      clipboard.setPrimaryClip(ClipData.newPlainText("Note", textView.text))
+                      Toast.makeText(this, "Скопировано!", Toast.LENGTH_SHORT).show()
+                      true
+                  }
+
+                  view.findViewById<Button>(R.id.deleteBtn).setOnClickListener {
+                      notesContainer.removeView(view)
+                      notesList.remove(note)
+                      saveNotes()
+                      it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                  }
+
+                  view.findViewById<Button>(R.id.remindBtn).setOnClickListener { btn ->
+                      showReminderDialog(note.getString("text"))
+                  }
+                  notesContainer.addView(view)
+              }
+
+              private fun showReminderDialog(text: String) {
+                  val options = arrayOf("Через 1 минуту", "Через 5 минут", "Через 1 час")
+                  AlertDialog.Builder(this)
+                      .setTitle("Когда напомнить?")
+                      .setItems(options) { _, which ->
+                          val delay = when(which) { 0 -> 60_000L; 1 -> 300_000L; else -> 3_600_000L }
+                          scheduleReminder(text, delay)
+                          Toast.makeText(this, "Напоминание установлено!", Toast.LENGTH_SHORT).show()
+                      }.show()
+              }
+
+              private fun scheduleReminder(text: String, delay: Long) {
+                  val alarmManager = getSystemService(ALARM_SERVICE) as AlarmManager
+                  val intent = Intent(this, ReminderReceiver::class.java).apply {
+                      putExtra("note_text", text)
+                  }
+                  val pendingIntent = PendingIntent.getBroadcast(this, System.currentTimeMillis().toInt(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                  alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + delay, pendingIntent)
+              }
+
+              private fun createNotificationChannel() {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                      val channel = NotificationChannel("notes_channel", "Напоминания", NotificationManager.IMPORTANCE_HIGH).apply {
+                          description = "Уведомления о заметках"
+                      }
+                      getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+                  }
+              }
+
+              private fun saveNotes() {
+                  val array = JSONArray()
+                  notesList.forEach { array.put(it) }
+                  getSharedPreferences("notes", MODE_PRIVATE).edit().putString("data", array.toString()).apply()
+              }
+
+              private fun loadNotes() {
+                  val data = getSharedPreferences("notes", MODE_PRIVATE).getString("data", "[]")
+                  val array = JSONArray(data)
+                  for (i in 0 until array.length()) {
+                      val note = array.getJSONObject(i)
+                      notesList.add(note)
+                      renderNote(note)
+                  }
+              }
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/example/neonotes/ReminderReceiver.kt
+          package com.example.neonotes
+          import android.app.NotificationManager
+          import android.app.PendingIntent
+          import android.content.BroadcastReceiver
+          import android.content.Context
+          import android.content.Intent
+          import androidx.core.app.NotificationCompat
+
+          class ReminderReceiver : BroadcastReceiver() {
+              override fun onReceive(context: Context, intent: Intent) {
+                  val text = intent.getStringExtra("note_text") ?: return
+                  val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                  
+                  val openAppIntent = Intent(context, MainActivity::class.java)
+                  val pendingIntent = PendingIntent.getActivity(context, 0, openAppIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+
+                  val notification = NotificationCompat.Builder(context, "notes_channel")
+                      .setSmallIcon(android.R.drawable.ic_dialog_info)
+                      .setContentTitle("Напоминание!")
+                      .setContentText(text)
+                      .setPriority(NotificationCompat.PRIORITY_HIGH)
+                      .setContentIntent(pendingIntent)
+                      .setAutoCancel(true)
+                      .build()
+
+                  notificationManager.notify(System.currentTimeMillis().toInt(), notification)
+              }
+          }
+          EOF
+
+      - name: Generate Wrapper and Build
+        run: |
+          gradle wrapper --gradle-version 8.5
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: NeoNotes-APK
+          path: app/build/outputs/apk/debug/*.apk
