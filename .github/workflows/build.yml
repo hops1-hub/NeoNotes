@@ -17,13 +17,12 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v3
         with:
-          gradle-version: '8.5'
+          gradle-version: 8.5
 
       - name: Generate Native App Code
         run: |
           mkdir -p app/src/main/java/com/example/neonotes
           mkdir -p app/src/main/res/layout
-          mkdir -p app/src/main/res/values
 
           cat << 'EOF' > settings.gradle.kts
           pluginManagement {
@@ -66,11 +65,7 @@ jobs:
               }
               kotlinOptions { jvmTarget = "17" }
           }
-          dependencies {
-              implementation("androidx.appcompat:appcompat:1.6.1")
-              implementation("androidx.cardview:cardview:1.0.0")
-              implementation("com.google.android.material:material:1.11.0")
-          }
+          dependencies { }
           EOF
 
           cat << 'EOF' > app/src/main/AndroidManifest.xml
@@ -84,7 +79,7 @@ jobs:
                   android:allowBackup="true"
                   android:label="Neo Notes"
                   android:icon="@android:drawable/ic_menu_edit"
-                  android:theme="@style/Theme.Material3.Dark.NoActionBar">
+                  android:theme="@android:style/Theme.Material.NoActionBar">
                   
                   <activity android:name=".MainActivity" android:exported="true">
                       <intent-filter>
@@ -131,7 +126,6 @@ jobs:
                       android:textColorHint="#888888"
                       android:textColor="#FFFFFF"
                       android:fontFamily="sans-serif-light"
-                      android:backgroundTint="#BB86FC"
                       android:inputType="textMultiLine" />
                   
                   <Button
@@ -157,85 +151,77 @@ jobs:
 
           cat << 'EOF' > app/src/main/res/layout/item_note.xml
           <?xml version="1.0" encoding="utf-8"?>
-          <androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
-              xmlns:app="http://schemas.android.com/apk/res-auto"
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:id="@+id/noteCard"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
               android:layout_marginBottom="12dp"
-              app:cardCornerRadius="16dp"
-              app:cardElevation="4dp"
-              app:cardBackgroundColor="#1E1E1E">
+              android:background="#1E1E1E"
+              android:orientation="vertical"
+              android:padding="16dp">
+
+              <TextView
+                  android:id="@+id/noteText"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:textColor="#E0E0E0"
+                  android:textSize="18sp"
+                  android:fontFamily="sans-serif-light"
+                  android:lineSpacingExtra="4dp"/>
+
+              <TextView
+                  android:id="@+id/noteDate"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:textColor="#777777"
+                  android:textSize="12sp"
+                  android:layout_marginTop="8dp"/>
 
               <LinearLayout
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
-                  android:orientation="vertical"
-                  android:padding="16dp">
+                  android:orientation="horizontal"
+                  android:layout_marginTop="12dp"
+                  android:gravity="end">
 
-                  <TextView
-                      android:id="@+id/noteText"
-                      android:layout_width="match_parent"
+                  <Button
+                      android:id="@+id/remindBtn"
+                      android:layout_width="wrap_content"
                       android:layout_height="wrap_content"
-                      android:textColor="#E0E0E0"
-                      android:textSize="18sp"
-                      android:fontFamily="sans-serif-light"
-                      android:lineSpacingExtra="4dp"/>
-
-                  <TextView
-                      android:id="@+id/noteDate"
-                      android:layout_width="match_parent"
-                      android:layout_height="wrap_content"
-                      android:textColor="#777777"
+                      android:text="Напомнить"
                       android:textSize="12sp"
-                      android:layout_marginTop="8dp"/>
+                      android:layout_marginEnd="8dp"
+                      android:textColor="#BB86FC"
+                      android:backgroundTint="#00000000"/>
 
-                  <LinearLayout
-                      android:layout_width="match_parent"
+                  <Button
+                      android:id="@+id/deleteBtn"
+                      android:layout_width="wrap_content"
                       android:layout_height="wrap_content"
-                      android:orientation="horizontal"
-                      android:layout_marginTop="12dp"
-                      android:gravity="end">
-
-                      <Button
-                          android:id="@+id/remindBtn"
-                          style="?attr/materialButtonOutlinedStyle"
-                          android:layout_width="wrap_content"
-                          android:layout_height="wrap_content"
-                          android:text="Напомнить"
-                          android:textSize="12sp"
-                          android:layout_marginEnd="8dp"
-                          android:textColor="#BB86FC"/>
-
-                      <Button
-                          android:id="@+id/deleteBtn"
-                          style="?attr/materialButtonOutlinedStyle"
-                          android:layout_width="wrap_content"
-                          android:layout_height="wrap_content"
-                          android:text="Удалить"
-                          android:textSize="12sp"
-                          android:textColor="#FF5252"/>
-                  </LinearLayout>
+                      android:text="Удалить"
+                      android:textSize="12sp"
+                      android:textColor="#FF5252"
+                      android:backgroundTint="#00000000"/>
               </LinearLayout>
-          </androidx.cardview.widget.CardView>
+          </LinearLayout>
           EOF
 
           cat << 'EOF' > app/src/main/java/com/example/neonotes/MainActivity.kt
           package com.example.neonotes
+
           import android.app.*
           import android.content.*
+          import android.graphics.drawable.GradientDrawable
           import android.os.*
           import android.view.HapticFeedbackConstants
           import android.view.LayoutInflater
-          import android.view.View
           import android.widget.*
-          import androidx.appcompat.app.AppCompatActivity
-          import androidx.cardview.widget.CardView
           import org.json.JSONArray
           import org.json.JSONObject
           import java.text.SimpleDateFormat
           import java.util.*
 
-          class MainActivity : AppCompatActivity() {
+          class MainActivity : Activity() {
               private lateinit var notesContainer: LinearLayout
               private lateinit var editText: EditText
               private val notesList = mutableListOf<JSONObject>()
@@ -272,14 +258,18 @@ jobs:
 
               private fun renderNote(note: JSONObject) {
                   val view = LayoutInflater.from(this).inflate(R.layout.item_note, notesContainer, false)
-                  val card = view.findViewById<CardView>(R.id.noteCard)
-                  card.setCardBackgroundColor(pastelColors.random())
+                  val card = view.findViewById<LinearLayout>(R.id.noteCard)
                   
+                  val drawable = GradientDrawable()
+                  drawable.setColor(pastelColors.random())
+                  drawable.cornerRadius = 32f
+                  card.background = drawable
+
                   val textView = view.findViewById<TextView>(R.id.noteText)
                   val dateView = view.findViewById<TextView>(R.id.noteDate)
                   textView.text = note.getString("text")
                   dateView.text = note.optString("date", "")
-                  
+
                   textView.setOnLongClickListener {
                       val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
                       clipboard.setPrimaryClip(ClipData.newPlainText("Note", textView.text))
@@ -294,7 +284,7 @@ jobs:
                       it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                   }
 
-                  view.findViewById<Button>(R.id.remindBtn).setOnClickListener { btn ->
+                  view.findViewById<Button>(R.id.remindBtn).setOnClickListener {
                       showReminderDialog(note.getString("text"))
                   }
                   notesContainer.addView(view)
@@ -349,26 +339,32 @@ jobs:
 
           cat << 'EOF' > app/src/main/java/com/example/neonotes/ReminderReceiver.kt
           package com.example.neonotes
+
+          import android.app.Notification
           import android.app.NotificationManager
           import android.app.PendingIntent
           import android.content.BroadcastReceiver
           import android.content.Context
           import android.content.Intent
-          import androidx.core.app.NotificationCompat
 
           class ReminderReceiver : BroadcastReceiver() {
               override fun onReceive(context: Context, intent: Intent) {
                   val text = intent.getStringExtra("note_text") ?: return
                   val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                  
+
                   val openAppIntent = Intent(context, MainActivity::class.java)
                   val pendingIntent = PendingIntent.getActivity(context, 0, openAppIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
-                  val notification = NotificationCompat.Builder(context, "notes_channel")
+                  val builder = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                      Notification.Builder(context, "notes_channel")
+                  } else {
+                      Notification.Builder(context)
+                  }
+
+                  val notification = builder
                       .setSmallIcon(android.R.drawable.ic_dialog_info)
                       .setContentTitle("Напоминание!")
                       .setContentText(text)
-                      .setPriority(NotificationCompat.PRIORITY_HIGH)
                       .setContentIntent(pendingIntent)
                       .setAutoCancel(true)
                       .build()
@@ -378,10 +374,8 @@ jobs:
           }
           EOF
 
-      - name: Generate Wrapper and Build
-        run: |
-          gradle wrapper --gradle-version 8.5
-          ./gradlew assembleDebug --no-daemon
+      - name: Build with Gradle
+        run: gradle assembleDebug --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
