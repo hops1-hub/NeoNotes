@@ -57,8 +57,8 @@ jobs:
                   applicationId = "com.example.neonotes"
                   minSdk = 24
                   targetSdk = 34
-                  versionCode = 3
-                  versionName = "2.1"
+                  versionCode = 4
+                  versionName = "3.0"
               }
               compileOptions {
                   sourceCompatibility = JavaVersion.VERSION_17
@@ -94,103 +94,102 @@ jobs:
           </manifest>
           EOF
 
-          # --- ФОНЫ И ИКОНКИ (Drawables) ---
+          # --- ФОНЫ И ИКОНКИ (iOS Палитра) ---
 
-          # Фон для круглой фиолетовой кнопки (FAB)
           cat << 'EOF' > app/src/main/res/drawable/fab_bg.xml
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
-              <solid android:color="#BB86FC"/>
+              <solid android:color="#BF5AF2"/> <!-- iOS System Purple -->
           </shape>
           EOF
 
-          # Иконка плюса
           cat << 'EOF' > app/src/main/res/drawable/ic_plus.xml
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
               android:width="24dp" android:height="24dp"
               android:viewportWidth="24" android:viewportHeight="24">
-              <path android:fillColor="#000000" android:pathData="M19,13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
+              <path android:fillColor="#FFFFFF" android:pathData="M19,13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
           </vector>
           EOF
 
-          # Фон карточки заметки
+          # Карточка (iOS Dark Grey)
           cat << 'EOF' > app/src/main/res/drawable/note_bg.xml
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android">
-              <solid android:color="#1E1E1E"/>
-              <corners android:radius="16dp"/>
+              <solid android:color="#1C1C1E"/> 
+              <corners android:radius="18dp"/>
           </shape>
           EOF
 
-          # Закругленное поле ввода для диалога
+          # Поле ввода (iOS Input Field)
           cat << 'EOF' > app/src/main/res/drawable/bg_rounded_input.xml
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android">
-              <solid android:color="#2B2B2B"/>
-              <corners android:radius="12dp"/>
-              <stroke android:width="1dp" android:color="#444444"/>
+              <solid android:color="#2C2C2E"/> 
+              <corners android:radius="14dp"/>
           </shape>
           EOF
 
-          # Закругленная фиолетовая кнопка "Добавить"
+          # Кнопка "Добавить" (Фиолетовая)
           cat << 'EOF' > app/src/main/res/drawable/bg_rounded_purple.xml
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android">
-              <solid android:color="#BB86FC"/>
-              <corners android:radius="12dp"/>
+              <solid android:color="#BF5AF2"/>
+              <corners android:radius="14dp"/>
           </shape>
           EOF
 
-          # Закругленная желтая кнопка "Напомнить"
+          # Кнопка "Напомнить" (Желтая)
           cat << 'EOF' > app/src/main/res/drawable/bg_rounded_yellow.xml
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android">
-              <solid android:color="#FFD54F"/>
+              <solid android:color="#FFD60A"/> <!-- iOS System Yellow -->
               <corners android:radius="24dp"/>
           </shape>
           EOF
 
-          # Закругленная красная кнопка "Удалить"
+          # Кнопка "Удалить" (Красная)
           cat << 'EOF' > app/src/main/res/drawable/bg_rounded_red.xml
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android">
-              <solid android:color="#EF5350"/>
+              <solid android:color="#FF453A"/> <!-- iOS System Red -->
               <corners android:radius="24dp"/>
           </shape>
           EOF
 
-          # --- МАКЕТЫ (Layouts) ---
+          # --- МАКЕТЫ ---
 
-          # Главный экран
           cat << 'EOF' > app/src/main/res/layout/activity_main.xml
           <?xml version="1.0" encoding="utf-8"?>
           <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
               android:layout_width="match_parent"
               android:layout_height="match_parent"
-              android:background="#121212">
+              android:background="#000000"> <!-- Чистый черный -->
 
               <LinearLayout
                   android:layout_width="match_parent"
                   android:layout_height="match_parent"
                   android:orientation="vertical"
-                  android:padding="16dp">
+                  android:padding="20dp"> <!-- Больше воздуха -->
 
                   <TextView
                       android:layout_width="match_parent"
                       android:layout_height="wrap_content"
                       android:text="Neo Notes"
                       android:textColor="#FFFFFF"
-                      android:textSize="28sp"
+                      android:textSize="34sp"
                       android:fontFamily="sans-serif-medium"
-                      android:layout_marginBottom="16dp"/>
+                      android:letterSpacing="0.02" 
+                      android:layout_marginBottom="24dp"/>
 
                   <TextView
                       android:id="@+id/emptyText"
                       android:layout_width="match_parent"
                       android:layout_height="wrap_content"
                       android:text="Пока нет заметок.\nНажми + чтобы добавить!"
-                      android:textColor="#777777"
-                      android:textSize="16sp"
+                      android:textColor="#8E8E93" <!-- iOS Secondary Text -->
+                      android:textSize="17sp"
+                      android:fontFamily="sans-serif"
+                      android:letterSpacing="0.01"
                       android:gravity="center"
                       android:visibility="gone"
                       android:layout_marginTop="50dp"/>
@@ -215,12 +214,11 @@ jobs:
                   android:layout_margin="24dp"
                   android:src="@drawable/ic_plus"
                   android:background="@drawable/fab_bg"
-                  android:elevation="8dp"
+                  android:elevation="0dp"
                   android:contentDescription="Добавить заметку"/>
           </FrameLayout>
           EOF
 
-          # Диалог добавления заметки (с закругленным полем ввода и кнопкой)
           cat << 'EOF' > app/src/main/res/layout/dialog_add_note.xml
           <?xml version="1.0" encoding="utf-8"?>
           <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -235,55 +233,60 @@ jobs:
                   android:layout_height="wrap_content"
                   android:hint="Что нового?"
                   android:textColor="#FFFFFF"
-                  android:textColorHint="#888888"
-                  android:fontFamily="sans-serif-light"
+                  android:textColorHint="#8E8E93"
+                  android:textSize="17sp"
+                  android:fontFamily="sans-serif"
+                  android:letterSpacing="0.01"
                   android:inputType="textMultiLine"
                   android:minLines="3"
                   android:padding="16dp"
                   android:background="@drawable/bg_rounded_input"
-                  android:layout_marginBottom="20dp"/>
+                  android:layout_marginBottom="24dp"/>
 
               <Button
                   android:id="@+id/dialogSaveBtn"
                   android:layout_width="match_parent"
-                  android:layout_height="wrap_content"
+                  android:layout_height="50dp"
                   android:text="Добавить"
-                  android:textSize="16sp"
-                  android:padding="12dp"
+                  android:textSize="17sp"
+                  android:fontFamily="sans-serif-medium"
+                  android:letterSpacing="0.01"
                   android:stateListAnimator="@null"
                   android:background="@drawable/bg_rounded_purple"
-                  android:textColor="#000000"/>
+                  android:textColor="#FFFFFF"/>
           </LinearLayout>
           EOF
 
-          # Карточка заметки (с цветными закругленными кнопками)
           cat << 'EOF' > app/src/main/res/layout/item_note.xml
           <?xml version="1.0" encoding="utf-8"?>
           <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
               android:id="@+id/noteCard"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
-              android:layout_marginBottom="12dp"
+              android:layout_marginBottom="16dp"
               android:background="@drawable/note_bg"
               android:orientation="vertical"
-              android:padding="16dp">
+              android:padding="18dp">
 
               <TextView
                   android:id="@+id/noteText"
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
-                  android:textColor="#E0E0E0"
-                  android:textSize="18sp"
-                  android:fontFamily="sans-serif-light"
-                  android:lineSpacingExtra="4dp"/>
+                  android:textColor="#FFFFFF"
+                  android:textSize="17sp"
+                  android:fontFamily="sans-serif"
+                  android:letterSpacing="0.01"
+                  android:lineSpacingExtra="5dp"/>
 
               <TextView
                   android:id="@+id/noteDate"
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
-                  android:textColor="#777777"
-                  android:textSize="12sp"
-                  android:layout_marginTop="8dp"/>
+                  android:textColor="#8E8E93"
+                  android:textSize="13sp"
+                  android:fontFamily="sans-serif"
+                  android:letterSpacing="0.01"
+                  android:layout_marginTop="12dp"/>
 
               <LinearLayout
                   android:layout_width="match_parent"
@@ -295,9 +298,11 @@ jobs:
                   <Button
                       android:id="@+id/remindBtn"
                       android:layout_width="wrap_content"
-                      android:layout_height="40dp"
+                      android:layout_height="38dp"
                       android:text="Напомнить"
-                      android:textSize="12sp"
+                      android:textSize="13sp"
+                      android:fontFamily="sans-serif-medium"
+                      android:letterSpacing="0.02"
                       android:paddingLeft="16dp"
                       android:paddingRight="16dp"
                       android:stateListAnimator="@null"
@@ -308,9 +313,11 @@ jobs:
                   <Button
                       android:id="@+id/deleteBtn"
                       android:layout_width="wrap_content"
-                      android:layout_height="40dp"
+                      android:layout_height="38dp"
                       android:text="Удалить"
-                      android:textSize="12sp"
+                      android:textSize="13sp"
+                      android:fontFamily="sans-serif-medium"
+                      android:letterSpacing="0.02"
                       android:paddingLeft="16dp"
                       android:paddingRight="16dp"
                       android:stateListAnimator="@null"
@@ -349,7 +356,7 @@ jobs:
                   emptyText = findViewById(R.id.emptyText)
 
                   findViewById<ImageButton>(R.id.fabBtn).setOnClickListener { view ->
-                      view.animate().scaleX(0.8f).scaleY(0.8f).setDuration(100).withEndAction {
+                      view.animate().scaleX(0.85f).scaleY(0.85f).setDuration(100).withEndAction {
                           view.animate().scaleX(1f).scaleY(1f).setDuration(100).start()
                           showAddNoteDialog()
                       }.start()
@@ -423,8 +430,8 @@ jobs:
 
                   notesContainer.addView(view)
                   view.alpha = 0f
-                  view.translationY = 100f
-                  view.animate().alpha(1f).translationY(0f).setDuration(400).start()
+                  view.translationY = 80f
+                  view.animate().alpha(1f).translationY(0f).setDuration(350).start()
               }
 
               private fun showDateTimePicker(noteText: String) {
