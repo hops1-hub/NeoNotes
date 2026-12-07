@@ -23,6 +23,7 @@ jobs:
         run: |
           mkdir -p app/src/main/java/com/example/neonotes
           mkdir -p app/src/main/res/layout
+          mkdir -p app/src/main/res/drawable
 
           cat << 'EOF' > settings.gradle.kts
           pluginManagement {
@@ -56,8 +57,8 @@ jobs:
                   applicationId = "com.example.neonotes"
                   minSdk = 24
                   targetSdk = 34
-                  versionCode = 1
-                  versionName = "1.0"
+                  versionCode = 2
+                  versionName = "2.0"
               }
               compileOptions {
                   sourceCompatibility = JavaVersion.VERSION_17
@@ -93,62 +94,123 @@ jobs:
           </manifest>
           EOF
 
+          # Фон для круглой фиолетовой кнопки
+          cat << 'EOF' > app/src/main/res/drawable/fab_bg.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+              <solid android:color="#BB86FC"/>
+          </shape>
+          EOF
+
+          # Иконка плюса для кнопки
+          cat << 'EOF' > app/src/main/res/drawable/ic_plus.xml
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp" android:height="24dp"
+              android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#000000" android:pathData="M19,13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
+          </vector>
+          EOF
+
+          # Фон карточки заметки
+          cat << 'EOF' > app/src/main/res/drawable/note_bg.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android">
+              <solid android:color="#1E1E1E"/>
+              <corners android:radius="16dp"/>
+          </shape>
+          EOF
+
+          # Главный экран
           cat << 'EOF' > app/src/main/res/layout/activity_main.xml
           <?xml version="1.0" encoding="utf-8"?>
-          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+          <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
               android:layout_width="match_parent"
               android:layout_height="match_parent"
-              android:orientation="vertical"
-              android:background="#121212"
-              android:padding="16dp">
-
-              <TextView
-                  android:layout_width="match_parent"
-                  android:layout_height="wrap_content"
-                  android:text="Neo Notes"
-                  android:textColor="#FFFFFF"
-                  android:textSize="28sp"
-                  android:fontFamily="sans-serif-medium"
-                  android:layout_marginBottom="16dp"/>
+              android:background="#121212">
 
               <LinearLayout
                   android:layout_width="match_parent"
-                  android:layout_height="wrap_content"
-                  android:orientation="horizontal"
-                  android:layout_marginBottom="16dp">
-                  
-                  <EditText
-                      android:id="@+id/editText"
-                      android:layout_width="0dp"
-                      android:layout_height="wrap_content"
-                      android:layout_weight="1"
-                      android:hint="Что нового?"
-                      android:textColorHint="#888888"
-                      android:textColor="#FFFFFF"
-                      android:fontFamily="sans-serif-light"
-                      android:inputType="textMultiLine" />
-                  
-                  <Button
-                      android:id="@+id/saveButton"
-                      android:layout_width="wrap_content"
-                      android:layout_height="wrap_content"
-                      android:text="Добавить"
-                      android:backgroundTint="#BB86FC"
-                      android:textColor="#000000"/>
-              </LinearLayout>
+                  android:layout_height="match_parent"
+                  android:orientation="vertical"
+                  android:padding="16dp">
 
-              <ScrollView
-                  android:layout_width="match_parent"
-                  android:layout_height="match_parent">
-                  <LinearLayout
-                      android:id="@+id/notesContainer"
+                  <TextView
                       android:layout_width="match_parent"
                       android:layout_height="wrap_content"
-                      android:orientation="vertical" />
-              </ScrollView>
+                      android:text="Neo Notes"
+                      android:textColor="#FFFFFF"
+                      android:textSize="28sp"
+                      android:fontFamily="sans-serif-medium"
+                      android:layout_marginBottom="16dp"/>
+
+                  <TextView
+                      android:id="@+id/emptyText"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:text="Пока нет заметок.\nНажми + чтобы добавить!"
+                      android:textColor="#777777"
+                      android:textSize="16sp"
+                      android:gravity="center"
+                      android:visibility="gone"
+                      android:layout_marginTop="50dp"/>
+
+                  <ScrollView
+                      android:layout_width="match_parent"
+                      android:layout_height="match_parent">
+                      <LinearLayout
+                          android:id="@+id/notesContainer"
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:orientation="vertical"
+                          android:paddingBottom="80dp" />
+                  </ScrollView>
+              </LinearLayout>
+
+              <ImageButton
+                  android:id="@+id/fabBtn"
+                  android:layout_width="64dp"
+                  android:layout_height="64dp"
+                  android:layout_gravity="bottom|end"
+                  android:layout_margin="24dp"
+                  android:src="@drawable/ic_plus"
+                  android:background="@drawable/fab_bg"
+                  android:elevation="8dp"
+                  android:contentDescription="Добавить заметку"/>
+          </FrameLayout>
+          EOF
+
+          # Диалог добавления заметки
+          cat << 'EOF' > app/src/main/res/layout/dialog_add_note.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:orientation="vertical"
+              android:padding="24dp">
+
+              <EditText
+                  android:id="@+id/dialogEditText"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:hint="Что нового?"
+                  android:textColor="#FFFFFF"
+                  android:textColorHint="#888888"
+                  android:fontFamily="sans-serif-light"
+                  android:inputType="textMultiLine"
+                  android:minLines="3"
+                  android:layout_marginBottom="16dp"/>
+
+              <Button
+                  android:id="@+id/dialogSaveBtn"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:text="Добавить"
+                  android:backgroundTint="#BB86FC"
+                  android:textColor="#000000"/>
           </LinearLayout>
           EOF
 
+          # Карточка заметки
           cat << 'EOF' > app/src/main/res/layout/item_note.xml
           <?xml version="1.0" encoding="utf-8"?>
           <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -156,7 +218,7 @@ jobs:
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
               android:layout_marginBottom="12dp"
-              android:background="#1E1E1E"
+              android:background="@drawable/note_bg"
               android:orientation="vertical"
               android:padding="16dp">
 
@@ -206,15 +268,16 @@ jobs:
           </LinearLayout>
           EOF
 
+          # Логика приложения
           cat << 'EOF' > app/src/main/java/com/example/neonotes/MainActivity.kt
           package com.example.neonotes
 
           import android.app.*
           import android.content.*
-          import android.graphics.drawable.GradientDrawable
           import android.os.*
           import android.view.HapticFeedbackConstants
           import android.view.LayoutInflater
+          import android.view.View
           import android.widget.*
           import org.json.JSONArray
           import org.json.JSONObject
@@ -223,28 +286,49 @@ jobs:
 
           class MainActivity : Activity() {
               private lateinit var notesContainer: LinearLayout
-              private lateinit var editText: EditText
+              private lateinit var emptyText: TextView
               private val notesList = mutableListOf<JSONObject>()
-              private val pastelColors = intArrayOf(0xFF2E2E2E.toInt(), 0xFF2E2A2A.toInt(), 0xFF2A2E2A.toInt(), 0xFF2A2A2E.toInt())
 
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
                   setContentView(R.layout.activity_main)
+                  
                   notesContainer = findViewById(R.id.notesContainer)
-                  editText = findViewById(R.id.editText)
-                  findViewById<Button>(R.id.saveButton).setOnClickListener {
-                      val text = editText.text.toString().trim()
-                      if (text.isNotEmpty()) {
-                          addNote(text)
-                          editText.text.clear()
-                          it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-                      }
+                  emptyText = findViewById(R.id.emptyText)
+
+                  // Кнопка добавления (FAB) с анимацией нажатия
+                  findViewById<ImageButton>(R.id.fabBtn).setOnClickListener { view ->
+                      view.animate().scaleX(0.8f).scaleY(0.8f).setDuration(100).withEndAction {
+                          view.animate().scaleX(1f).scaleY(1f).setDuration(100).start()
+                          showAddNoteDialog()
+                      }.start()
+                      view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
                   }
+
                   loadNotes()
                   createNotificationChannel()
                   if (Build.VERSION.SDK_INT >= 33) {
                       requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 101)
                   }
+              }
+
+              private fun showAddNoteDialog() {
+                  val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_add_note, null)
+                  val dialog = AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                      .setView(dialogView)
+                      .create()
+
+                  val editText = dialogView.findViewById<EditText>(R.id.dialogEditText)
+                  val saveBtn = dialogView.findViewById<Button>(R.id.dialogSaveBtn)
+
+                  saveBtn.setOnClickListener {
+                      val text = editText.text.toString().trim()
+                      if (text.isNotEmpty()) {
+                          addNote(text)
+                          dialog.dismiss()
+                      }
+                  }
+                  dialog.show()
               }
 
               private fun addNote(text: String) {
@@ -254,17 +338,12 @@ jobs:
                   notesList.add(note)
                   saveNotes()
                   renderNote(note)
+                  updateEmptyState()
               }
 
               private fun renderNote(note: JSONObject) {
                   val view = LayoutInflater.from(this).inflate(R.layout.item_note, notesContainer, false)
-                  val card = view.findViewById<LinearLayout>(R.id.noteCard)
                   
-                  val drawable = GradientDrawable()
-                  drawable.setColor(pastelColors.random())
-                  drawable.cornerRadius = 32f
-                  card.background = drawable
-
                   val textView = view.findViewById<TextView>(R.id.noteText)
                   val dateView = view.findViewById<TextView>(R.id.noteDate)
                   textView.text = note.getString("text")
@@ -278,36 +357,78 @@ jobs:
                   }
 
                   view.findViewById<Button>(R.id.deleteBtn).setOnClickListener {
-                      notesContainer.removeView(view)
-                      notesList.remove(note)
-                      saveNotes()
+                      // Анимация удаления
+                      view.animate().alpha(0f).translationX(200f).setDuration(300).withEndAction {
+                          notesContainer.removeView(view)
+                          notesList.remove(note)
+                          saveNotes()
+                          updateEmptyState()
+                      }.start()
                       it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                   }
 
                   view.findViewById<Button>(R.id.remindBtn).setOnClickListener {
-                      showReminderDialog(note.getString("text"))
+                      showDateTimePicker(note.getString("text"))
                   }
+
                   notesContainer.addView(view)
+
+                  // Анимация появления (выезжает снизу и проявляется)
+                  view.alpha = 0f
+                  view.translationY = 100f
+                  view.animate().alpha(1f).translationY(0f).setDuration(400).start()
               }
 
-              private fun showReminderDialog(text: String) {
-                  val options = arrayOf("Через 1 минуту", "Через 5 минут", "Через 1 час")
-                  AlertDialog.Builder(this)
-                      .setTitle("Когда напомнить?")
-                      .setItems(options) { _, which ->
-                          val delay = when(which) { 0 -> 60_000L; 1 -> 300_000L; else -> 3_600_000L }
-                          scheduleReminder(text, delay)
-                          Toast.makeText(this, "Напоминание установлено!", Toast.LENGTH_SHORT).show()
-                      }.show()
+              private fun showDateTimePicker(noteText: String) {
+                  val calendar = Calendar.getInstance()
+                  val datePicker = DatePickerDialog(this, { _, year, month, dayOfMonth ->
+                      calendar.set(Calendar.YEAR, year)
+                      calendar.set(Calendar.MONTH, month)
+                      calendar.set(Calendar.DAY_OF_MONTH, dayOfMonth)
+
+                      val timePicker = TimePickerDialog(this, { _, hourOfDay, minute ->
+                          calendar.set(Calendar.HOUR_OF_DAY, hourOfDay)
+                          calendar.set(Calendar.MINUTE, minute)
+                          calendar.set(Calendar.SECOND, 0)
+                          
+                          if (calendar.timeInMillis <= System.currentTimeMillis()) {
+                              Toast.makeText(this, "Выбранное время уже прошло!", Toast.LENGTH_SHORT).show()
+                          } else {
+                              scheduleReminder(noteText, calendar.timeInMillis)
+                              Toast.makeText(this, "Напоминание установлено!", Toast.LENGTH_SHORT).show()
+                          }
+                      }, calendar.get(Calendar.HOUR_OF_DAY), calendar.get(Calendar.MINUTE), true)
+                      timePicker.show()
+
+                  }, calendar.get(Calendar.YEAR), calendar.get(Calendar.MONTH), calendar.get(Calendar.DAY_OF_MONTH))
+                  
+                  // Запрещаем выбирать прошлые даты
+                  datePicker.datePicker.minDate = System.currentTimeMillis()
+                  datePicker.show()
               }
 
-              private fun scheduleReminder(text: String, delay: Long) {
+              private fun scheduleReminder(text: String, targetTime: Long) {
                   val alarmManager = getSystemService(ALARM_SERVICE) as AlarmManager
                   val intent = Intent(this, ReminderReceiver::class.java).apply {
                       putExtra("note_text", text)
                   }
-                  val pendingIntent = PendingIntent.getBroadcast(this, System.currentTimeMillis().toInt(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                  alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + delay, pendingIntent)
+                  val pendingIntent = PendingIntent.getBroadcast(this, targetTime.toInt(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                  
+                  // Для Android 12+ проверяем разрешение на точные будильники
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                      if (alarmManager.canScheduleExactAlarms()) {
+                          alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, targetTime, pendingIntent)
+                      } else {
+                          // Если нет разрешения, используем обычный будильник (может сработать с задержкой)
+                          alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, targetTime, pendingIntent)
+                      }
+                  } else {
+                      alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, targetTime, pendingIntent)
+                  }
+              }
+
+              private fun updateEmptyState() {
+                  emptyText.visibility = if (notesList.isEmpty()) View.VISIBLE else View.GONE
               }
 
               private fun createNotificationChannel() {
@@ -333,6 +454,7 @@ jobs:
                       notesList.add(note)
                       renderNote(note)
                   }
+                  updateEmptyState()
               }
           }
           EOF
