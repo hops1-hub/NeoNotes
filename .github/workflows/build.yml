@@ -57,8 +57,8 @@ jobs:
                   applicationId = "com.example.neonotes"
                   minSdk = 24
                   targetSdk = 34
-                  versionCode = 2
-                  versionName = "2.0"
+                  versionCode = 3
+                  versionName = "2.1"
               }
               compileOptions {
                   sourceCompatibility = JavaVersion.VERSION_17
@@ -94,7 +94,9 @@ jobs:
           </manifest>
           EOF
 
-          # Фон для круглой фиолетовой кнопки
+          # --- ФОНЫ И ИКОНКИ (Drawables) ---
+
+          # Фон для круглой фиолетовой кнопки (FAB)
           cat << 'EOF' > app/src/main/res/drawable/fab_bg.xml
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
@@ -102,7 +104,7 @@ jobs:
           </shape>
           EOF
 
-          # Иконка плюса для кнопки
+          # Иконка плюса
           cat << 'EOF' > app/src/main/res/drawable/ic_plus.xml
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
               android:width="24dp" android:height="24dp"
@@ -119,6 +121,45 @@ jobs:
               <corners android:radius="16dp"/>
           </shape>
           EOF
+
+          # Закругленное поле ввода для диалога
+          cat << 'EOF' > app/src/main/res/drawable/bg_rounded_input.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android">
+              <solid android:color="#2B2B2B"/>
+              <corners android:radius="12dp"/>
+              <stroke android:width="1dp" android:color="#444444"/>
+          </shape>
+          EOF
+
+          # Закругленная фиолетовая кнопка "Добавить"
+          cat << 'EOF' > app/src/main/res/drawable/bg_rounded_purple.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android">
+              <solid android:color="#BB86FC"/>
+              <corners android:radius="12dp"/>
+          </shape>
+          EOF
+
+          # Закругленная желтая кнопка "Напомнить"
+          cat << 'EOF' > app/src/main/res/drawable/bg_rounded_yellow.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android">
+              <solid android:color="#FFD54F"/>
+              <corners android:radius="24dp"/>
+          </shape>
+          EOF
+
+          # Закругленная красная кнопка "Удалить"
+          cat << 'EOF' > app/src/main/res/drawable/bg_rounded_red.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android">
+              <solid android:color="#EF5350"/>
+              <corners android:radius="24dp"/>
+          </shape>
+          EOF
+
+          # --- МАКЕТЫ (Layouts) ---
 
           # Главный экран
           cat << 'EOF' > app/src/main/res/layout/activity_main.xml
@@ -179,7 +220,7 @@ jobs:
           </FrameLayout>
           EOF
 
-          # Диалог добавления заметки
+          # Диалог добавления заметки (с закругленным полем ввода и кнопкой)
           cat << 'EOF' > app/src/main/res/layout/dialog_add_note.xml
           <?xml version="1.0" encoding="utf-8"?>
           <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -198,19 +239,24 @@ jobs:
                   android:fontFamily="sans-serif-light"
                   android:inputType="textMultiLine"
                   android:minLines="3"
-                  android:layout_marginBottom="16dp"/>
+                  android:padding="16dp"
+                  android:background="@drawable/bg_rounded_input"
+                  android:layout_marginBottom="20dp"/>
 
               <Button
                   android:id="@+id/dialogSaveBtn"
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
                   android:text="Добавить"
-                  android:backgroundTint="#BB86FC"
+                  android:textSize="16sp"
+                  android:padding="12dp"
+                  android:stateListAnimator="@null"
+                  android:background="@drawable/bg_rounded_purple"
                   android:textColor="#000000"/>
           </LinearLayout>
           EOF
 
-          # Карточка заметки
+          # Карточка заметки (с цветными закругленными кнопками)
           cat << 'EOF' > app/src/main/res/layout/item_note.xml
           <?xml version="1.0" encoding="utf-8"?>
           <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -243,32 +289,38 @@ jobs:
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
                   android:orientation="horizontal"
-                  android:layout_marginTop="12dp"
+                  android:layout_marginTop="16dp"
                   android:gravity="end">
 
                   <Button
                       android:id="@+id/remindBtn"
                       android:layout_width="wrap_content"
-                      android:layout_height="wrap_content"
+                      android:layout_height="40dp"
                       android:text="Напомнить"
                       android:textSize="12sp"
+                      android:paddingLeft="16dp"
+                      android:paddingRight="16dp"
+                      android:stateListAnimator="@null"
                       android:layout_marginEnd="8dp"
-                      android:textColor="#BB86FC"
-                      android:backgroundTint="#00000000"/>
+                      android:textColor="#000000"
+                      android:background="@drawable/bg_rounded_yellow"/>
 
                   <Button
                       android:id="@+id/deleteBtn"
                       android:layout_width="wrap_content"
-                      android:layout_height="wrap_content"
+                      android:layout_height="40dp"
                       android:text="Удалить"
                       android:textSize="12sp"
-                      android:textColor="#FF5252"
-                      android:backgroundTint="#00000000"/>
+                      android:paddingLeft="16dp"
+                      android:paddingRight="16dp"
+                      android:stateListAnimator="@null"
+                      android:textColor="#FFFFFF"
+                      android:background="@drawable/bg_rounded_red"/>
               </LinearLayout>
           </LinearLayout>
           EOF
 
-          # Логика приложения
+          # --- ЛОГИКА (Kotlin) ---
           cat << 'EOF' > app/src/main/java/com/example/neonotes/MainActivity.kt
           package com.example.neonotes
 
@@ -296,7 +348,6 @@ jobs:
                   notesContainer = findViewById(R.id.notesContainer)
                   emptyText = findViewById(R.id.emptyText)
 
-                  // Кнопка добавления (FAB) с анимацией нажатия
                   findViewById<ImageButton>(R.id.fabBtn).setOnClickListener { view ->
                       view.animate().scaleX(0.8f).scaleY(0.8f).setDuration(100).withEndAction {
                           view.animate().scaleX(1f).scaleY(1f).setDuration(100).start()
@@ -357,7 +408,6 @@ jobs:
                   }
 
                   view.findViewById<Button>(R.id.deleteBtn).setOnClickListener {
-                      // Анимация удаления
                       view.animate().alpha(0f).translationX(200f).setDuration(300).withEndAction {
                           notesContainer.removeView(view)
                           notesList.remove(note)
@@ -372,8 +422,6 @@ jobs:
                   }
 
                   notesContainer.addView(view)
-
-                  // Анимация появления (выезжает снизу и проявляется)
                   view.alpha = 0f
                   view.translationY = 100f
                   view.animate().alpha(1f).translationY(0f).setDuration(400).start()
@@ -402,7 +450,6 @@ jobs:
 
                   }, calendar.get(Calendar.YEAR), calendar.get(Calendar.MONTH), calendar.get(Calendar.DAY_OF_MONTH))
                   
-                  // Запрещаем выбирать прошлые даты
                   datePicker.datePicker.minDate = System.currentTimeMillis()
                   datePicker.show()
               }
@@ -414,12 +461,10 @@ jobs:
                   }
                   val pendingIntent = PendingIntent.getBroadcast(this, targetTime.toInt(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
                   
-                  // Для Android 12+ проверяем разрешение на точные будильники
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                       if (alarmManager.canScheduleExactAlarms()) {
                           alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, targetTime, pendingIntent)
                       } else {
-                          // Если нет разрешения, используем обычный будильник (может сработать с задержкой)
                           alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, targetTime, pendingIntent)
                       }
                   } else {
